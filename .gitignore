@@ -1,0 +1,14 @@
+/out/
+/dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/libs/*.aar
+android/local.properties
+ios/*.xcodeproj
+ios/Mobile.xcframework
+ios/build/
+macos/*.xcodeproj
+macos/build/
+*.log
+.DS_Store

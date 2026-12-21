@@ -1,0 +1,38 @@
+name: FlickMac
+options:
+  bundleIdPrefix: com.malzu
+  deploymentTarget:
+    macOS: "11.0"
+targets:
+  Flick:
+    type: application
+    platform: macOS
+    sources:
+      - Flick
+    info:
+      path: Flick/Info.plist
+      properties:
+        CFBundleName: Flick
+        CFBundleDisplayName: Flick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: "11.0"
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHighResolutionCapable: true
+        NSLocalNetworkUsageDescription: Flick finds your other devices on this network and sends files to them directly.
+        NSHumanReadableCopyright: Flick
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.malzu.flick.mac
+        PRODUCT_NAME: Flick
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ARCHS: "arm64 x86_64"
+        ONLY_ACTIVE_ARCH: NO

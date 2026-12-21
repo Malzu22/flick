@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Flick</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body data-tab="send">
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#2F55E4"/><path d="M9 25.5h15M5.5 32.5h17M11 39.5h11" stroke="#fff" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/><g transform="rotate(-12 40 33)"><path d="M31 16.5h12.5l8.5 8.5v22.5a3.5 3.5 0 0 1-3.5 3.5h-17.5a3.5 3.5 0 0 1-3.5-3.5v-27.5a3.5 3.5 0 0 1 3.5-3.5z" fill="#fff"/><path d="M43.5 16.5v6.5a2 2 0 0 0 2 2h6.5z" fill="#E9A03B"/></g></svg>
+      <span class="wordmark">Flick</span>
+    </div>
+    <button class="me" id="meBtn" title="This device"><span class="dot" id="meDot"></span><span id="meName">Starting…</span></button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="cols">
+    <section class="pane send-pane" aria-label="Send">
+      <div class="drop" id="drop">
+        <p class="drop-title" id="dropTitle">Drop files or folders here</p>
+        <p class="drop-sub" id="dropSub">Then pick a device below. Any size, straight to the device, no cloud.</p>
+        <div class="add-row">
+          <button class="btn only-touch" id="addMedia" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Photos &amp; videos</button>
+          <button class="btn" id="addFiles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Files</button>
+          <button class="btn" id="addFolder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Folder</button>
+          <button class="btn" id="addText">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Message</button>
+        </div>
+      </div>
+
+      <div class="selection" id="selection" hidden>
+        <div class="sel-head"><strong id="selSummary"></strong><button class="btn ghost" id="clearSel">Clear</button></div>
+        <ul class="sel-list" id="selList"></ul>
+      </div>
+      <p class="hint" id="selHint" hidden>Now tap a device to send.</p>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>Nearby</h2>
+          <button class="btn ghost" id="multiBtn">Select several</button>
+          <button class="icon-btn" id="refreshBtn" aria-label="Look for devices again" title="Look for devices again">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </button>
+        </div>
+        <div class="devices" id="devices"></div>
+        <div class="multi-bar" id="multiBar" hidden><button class="btn primary" id="sendMulti">Send</button></div>
+      </div>
+
+      <div class="block anywhere">
+        <h2>Anywhere</h2>
+        <p class="muted">Not on the same Wi‑Fi? Send over the internet with a one-time code. Encrypted end to end; nothing is stored in a cloud.</p>
+        <button class="btn" id="codeSend">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9S14.5 18.4 12 21c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>Send with a code</button>
+        <form class="code-form" id="codeForm">
+          <input id="codeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Got a code? Type it here, like 7-guitar-sunset" aria-label="Code to receive">
+          <button class="btn" type="submit">Receive</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="pane activity-pane" aria-label="Activity">
+      <div class="block-head"><h2>Activity</h2><button class="btn ghost" id="clearHist">Clear finished</button></div>
+      <ul class="transfers" id="transfers"></ul>
+      <p class="activity-empty" id="actEmpty">Files you send and receive show up here, with live speed and a check mark once every byte is verified.</p>
+    </section>
+  </main>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tabSend" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Send</button>
+    <button role="tab" id="tabActivity" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>Activity<span class="badge" id="actBadge" hidden></span></button>
+  </nav>
+</div>
+
+<div class="veil" id="reqVeil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reqTitle" id="reqSheet"></div></div>
+<div class="veil" id="msgVeil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+    <h3 id="msgTitle">Message</h3>
+    <p class="muted">Text, a link, an address, a Wi‑Fi password — it's added to what you send.</p>
+    <textarea class="compose" id="msgText" dir="auto" placeholder="Type or paste here"></textarea>
+    <div class="sheet-actions"><button class="btn" id="msgCancel">Cancel</button><button class="btn primary" id="msgSave">Add message</button></div>
+  </div>
+</div>
+<div class="veil" id="setVeil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle" id="setSheet"></div></div>
+<div class="veil" id="addVeil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <h3 id="addTitle">Add a device by address</h3>
+    <p class="muted">For devices on another network you can reach, like over a VPN. Find the address in Flick's settings on that device.</p>
+    <input class="field" id="addAddr" placeholder="192.168.1.20" autocomplete="off" inputmode="url">
+    <div class="sheet-actions"><button class="btn" id="addCancel">Cancel</button><button class="btn primary" id="addGo">Add device</button></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="dropveil" id="dropVeil" hidden>Drop to add</div>
+<input type="file" id="fileInput" multiple hidden>
+<input type="file" id="dirInput" webkitdirectory hidden>
+</body>
+</html>

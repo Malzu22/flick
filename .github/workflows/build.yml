@@ -1,0 +1,198 @@
+name: Build Flick
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GO_VERSION: "1.24.x"
+  LDFLAGS: "-s -w"
+
+jobs:
+  desktop:
+    name: Windows + Mac engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Check
+        run: |
+          mkdir -p logs out
+          go vet ./engine ./cmd/... ./mobile ./web 2>&1 | tee logs/desktop.log
+          go test ./engine -count=1 2>&1 | tail -30 | tee -a logs/desktop.log
+      - name: Build Windows (portable .exe)
+        run: |
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $LDFLAGS" -o out/Flick.exe ./cmd/flick 2>&1 | tee -a logs/desktop.log
+          GOOS=windows GOARCH=arm64 go build -trimpath -ldflags "-H windowsgui $LDFLAGS" -o out/Flick-ARM64.exe ./cmd/flick 2>&1 | tee -a logs/desktop.log
+      - name: Build Mac engine
+        run: |
+          GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o out/flick-engine-arm64 ./cmd/flick 2>&1 | tee -a logs/desktop.log
+          GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o out/flick-engine-amd64 ./cmd/flick 2>&1 | tee -a logs/desktop.log
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop, path: out/ }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-desktop, path: logs/ }
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Install gomobile
+        run: |
+          mkdir -p logs out
+          go install golang.org/x/mobile/cmd/gomobile@latest 2>&1 | tee logs/android.log
+          go install golang.org/x/mobile/cmd/gobind@latest 2>&1 | tee -a logs/android.log
+          go get golang.org/x/mobile/bind@latest 2>&1 | tee -a logs/android.log
+          gomobile init 2>&1 | tee -a logs/android.log
+      - name: Build engine library
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 24 -ldflags "$LDFLAGS" -o android/app/libs/flick.aar ./mobile 2>&1 | tee -a logs/android.log
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Build APK
+        working-directory: android
+        env:
+          FLICK_BUILD: ${{ github.run_number }}
+        run: |
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a ../logs/android.log
+          cp app/build/outputs/apk/release/app-release.apk ../out/Flick.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/ }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-android, path: logs/ }
+
+  ios:
+    name: iPhone
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install tools
+        run: |
+          mkdir -p logs out
+          go install golang.org/x/mobile/cmd/gomobile@latest 2>&1 | tee logs/ios.log
+          go install golang.org/x/mobile/cmd/gobind@latest 2>&1 | tee -a logs/ios.log
+          go get golang.org/x/mobile/bind@latest 2>&1 | tee -a logs/ios.log
+          gomobile init 2>&1 | tee -a logs/ios.log
+          brew install xcodegen 2>&1 | tail -3 | tee -a logs/ios.log
+      - name: Build engine framework
+        run: gomobile bind -target=ios -iosversion 15.0 -ldflags "$LDFLAGS" -o ios/Mobile.xcframework ./mobile 2>&1 | tee -a logs/ios.log
+      - name: Build app (unsigned)
+        working-directory: ios
+        run: |
+          xcodegen generate 2>&1 | tee -a ../logs/ios.log
+          xcodebuild -project Flick.xcodeproj -target Flick -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee -a ../logs/ios.log | grep -E "error|warning: .*Flick|BUILD" || true
+          test -d build/Release-iphoneos/Flick.app
+          mkdir -p Payload && cp -R build/Release-iphoneos/Flick.app Payload/
+          zip -qry ../out/Flick.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: out/ }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-ios, path: logs/ }
+
+  mac:
+    name: Mac
+    runs-on: macos-15
+    needs: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: desktop, path: desktop }
+      - name: Build app
+        run: |
+          mkdir -p logs out
+          brew install xcodegen 2>&1 | tail -3 | tee logs/mac.log
+          lipo -create desktop/flick-engine-arm64 desktop/flick-engine-amd64 -output flick-engine
+          chmod +x flick-engine
+          cd macos
+          xcodegen generate 2>&1 | tee -a ../logs/mac.log
+          xcodebuild -project FlickMac.xcodeproj -target Flick -configuration Release \
+            SYMROOT="$PWD/build" CODE_SIGN_IDENTITY="-" \
+            build 2>&1 | tee -a ../logs/mac.log | grep -E "error|BUILD" || true
+          APP=build/Release/Flick.app
+          test -d "$APP"
+          cp ../flick-engine "$APP/Contents/Resources/flick-engine"
+          codesign --force --sign - "$APP/Contents/Resources/flick-engine"
+          codesign --force --sign - "$APP"
+          codesign --verify --verbose=2 "$APP" 2>&1 | tee -a ../logs/mac.log
+          ditto -c -k --keepParent "$APP" ../out/Flick-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: out/ }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-mac, path: logs/ }
+
+  publish:
+    name: Publish
+    needs: [desktop, android, ios, mac]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: art }
+      - name: Collect files
+        run: |
+          mkdir -p dist/logs
+          cp art/desktop/Flick.exe art/desktop/Flick-ARM64.exe dist/ 2>/dev/null || true
+          cp art/android/Flick.apk dist/ 2>/dev/null || true
+          cp art/ios/Flick.ipa dist/ 2>/dev/null || true
+          cp art/mac/Flick-Mac.zip dist/ 2>/dev/null || true
+          for d in art/log-*; do [ -d "$d" ] && cp "$d"/* dist/logs/ 2>/dev/null; done
+          for f in dist/logs/*.log; do [ -f "$f" ] && tail -c 400000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
+          cat > dist/STATUS.txt <<STATUS
+          run: ${{ github.run_number }}
+          commit: ${{ github.sha }}
+          desktop: ${{ needs.desktop.result }}
+          android: ${{ needs.android.result }}
+          ios: ${{ needs.ios.result }}
+          mac: ${{ needs.mac.result }}
+          STATUS
+          ls -la dist dist/logs
+      - name: Push builds to the "dist" branch
+        run: |
+          cd dist
+          git init -q -b dist
+          git config user.name "flick-ci"
+          git config user.email "flick-ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "Build ${{ github.run_number }} (${{ github.sha }})"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dist
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success' && needs.android.result == 'success' && needs.ios.result == 'success' && needs.mac.result == 'success'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Flick.exe
+            dist/Flick-ARM64.exe
+            dist/Flick.apk
+            dist/Flick.ipa
+            dist/Flick-Mac.zip
