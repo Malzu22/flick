@@ -69,6 +69,7 @@ jobs:
       - name: Build engine library
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          mkdir -p android/app/libs
           gomobile bind -target=android/arm64,android/arm,android/amd64 -androidapi 24 -ldflags "$LDFLAGS" -o android/app/libs/flick.aar ./mobile 2>&1 | tee -a logs/android.log
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
