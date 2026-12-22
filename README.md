@@ -22,10 +22,10 @@ Get the latest build from [Releases](../../releases/latest).
 
 ### Portable on Windows
 
-Flick keeps everything it needs in a `Flick Data` folder next to `Flick.exe`. Move or copy the folder and your settings and trusted devices come along; nothing is written to AppData or the registry.
+Flick keeps everything it needs in a `Flick Data` folder next to `Flick.exe`. Move or copy the folder and your settings and trusted devices come along; Flick writes nothing to AppData or the registry.
 
 - Each PC gets its own name and identity inside `Flick Data`, so the same folder can run on several PCs at once and they can send to each other. Other devices approve each PC once.
-- Received files go to `Downloads\\Flick` on the PC you're using. In Settings you can pick a folder on the drive instead; it keeps working when the drive letter changes.
+- Received files go to `Downloads\Flick` on the PC you're using. In Settings you can pick a folder on the drive instead; it keeps working when the drive letter changes.
 - If the folder is read-only, Flick uses AppData and says so in Settings.
 - `Flick Data` holds the device's private key. If you lose the drive, remove it from the trusted devices on your other devices.
 

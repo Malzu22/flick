@@ -260,6 +260,7 @@ textarea.compose {
 .set-group:first-of-type { border-top: none; }
 .set-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 0; }
 .set-row > div { flex: 1 1 200px; min-width: 0; }
+.set-row > .seg { flex: 0 0 auto; }
 .set-row .lbl { font-weight: 500; }
 .set-row .sub { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .field { width: 100%; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper); padding: 9px 12px; min-height: 42px; }

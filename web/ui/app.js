@@ -487,7 +487,7 @@
     let body = '';
     const arrow = t.kind === 'code' ? ICON.globe : (t.dir === 'out' ? ICON.up : ICON.down);
     const head = `<div class="route"><span class="arrow">${arrow}</span><span dir="auto">${esc(routeText(t))}</span><span class="when">${live ? '' : esc(ago(t.finished || t.started))}</span></div>`;
-    const title = isText ? '' : `<div class="tr-title" dir="auto">${esc(t.title)}${t.count > 1 && !/ and \d+ more$/.test(t.title) ? `<span class="count">${plural(t.count, 'file')}</span>` : ''}</div>`;
+    const title = isText ? '' : `<div class="tr-title"><bdi>${esc(t.title)}</bdi>${t.count > 1 && !/ and \d+ more$/.test(t.title) ? `<span class="count"><bdi>${plural(t.count, 'file')}</bdi></span>` : ''}</div>`;
 
     if (t.kind === 'code' && t.dir === 'out' && t.code && (t.state === 'waiting')) {
       body += `<div class="codebox"><div class="lbl">Tell the other person this code. It works once.</div><div class="code">${esc(t.code)}</div>
