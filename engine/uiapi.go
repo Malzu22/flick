@@ -127,13 +127,14 @@ type uiState struct {
 	Scanning  bool        `json:"scanning"`
 	Portable  bool        `json:"portable"`
 	DataPath  string      `json:"dataPath"`
+	Installed bool        `json:"installed"`
 }
 
 func (e *Engine) state() *uiState {
 	st := &uiState{
 		Me: e.Info(), Settings: e.cfg.settings(), Peers: e.peerList(), Transfers: e.transferList(),
 		Desktop: e.opt.Desktop, Platform: e.opt.Platform, Port: e.lanPort, Version: AppVersion,
-		Portable: e.opt.PortableRoot != "", DataPath: e.opt.SettingsDir,
+		Portable: e.opt.PortableRoot != "", DataPath: e.opt.SettingsDir, Installed: e.opt.Installed,
 	}
 	e.mu.Lock()
 	for _, r := range e.requests {

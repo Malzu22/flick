@@ -32,6 +32,7 @@ type Options struct {
 	// are kept relative) and PCKey identifies the computer it's running on.
 	PortableRoot string
 	PCKey        string
+	Installed    bool // from an app store rather than run as a loose file
 	DownloadDir  string
 	DeviceName   string
 	Platform     string

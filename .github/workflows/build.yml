@@ -67,7 +67,7 @@ jobs:
           mkdir -p logs
           go test ./engine ./cmd/flick -count=1 2>&1 | tail -40 | tee logs/windows-test.log
           go build -o relay.exe ./internal/devtools/relay
-          python packaging/windows/portable_test.py desktop/Flick.exe relay.exe logs 2>&1 | tee -a logs/windows-test.log
+          python packaging/windows/portable_test.py desktop/Flick.exe relay.exe logs packaging/windows/store 2>&1 | tee -a logs/windows-test.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: log-windows-test, path: logs/ }
@@ -100,9 +100,20 @@ jobs:
         working-directory: android
         env:
           FLICK_BUILD: ${{ github.run_number }}
+          KEY_B64: ${{ secrets.ANDROID_KEY_B64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -n "$KEY_B64" ]; then
+            export ANDROID_KEY_FILE="$RUNNER_TEMP/app.keystore"
+            echo "$KEY_B64" | base64 -d > "$ANDROID_KEY_FILE"
+          fi
           gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a ../logs/android.log
-          cp app/build/outputs/apk/release/app-release.apk ../out/Flick.apk
+          if [ -n "$KEY_B64" ]; then
+            cp app/build/outputs/apk/release/app-release.apk ../out/Flick.apk
+          else
+            echo "No signing key: built, but not published." | tee -a ../logs/android.log | tee ../out/NOT-SIGNED.txt
+            test -f app/build/outputs/apk/release/app-release-unsigned.apk
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out/ }
       - uses: actions/upload-artifact@v4

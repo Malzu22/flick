@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"unsafe"
+
+	"github.com/Malzu22/flick/engine"
 )
 
 func findAppBrowser() string {
@@ -34,9 +36,7 @@ func findAppBrowser() string {
 func browserCmd(bin string, args ...string) *exec.Cmd { return exec.Command(bin, args...) }
 
 func openDefaultBrowser(url string) {
-	c := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	_ = c.Start()
+	_ = engine.ShellOpen(url)
 }
 
 func showError(msg string) {

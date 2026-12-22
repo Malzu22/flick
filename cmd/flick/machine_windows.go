@@ -3,6 +3,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"syscall"
 	"unsafe"
 )
@@ -24,4 +26,19 @@ func machineID() string {
 		return ""
 	}
 	return syscall.UTF16ToString(buf[:n/2])
+}
+
+// storeDataDir returns the app's own data folder when Flick was installed as a
+// Windows package (Microsoft Store), or "". Windows removes it on uninstall.
+func storeDataDir() string {
+	var buf [256]uint16
+	n := uint32(len(buf))
+	get := syscall.NewLazyDLL("kernel32.dll").NewProc("GetCurrentPackageFamilyName")
+	if get.Find() != nil {
+		return ""
+	}
+	if r, _, _ := get.Call(uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0]))); r != 0 {
+		return "" // not a package
+	}
+	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Packages", syscall.UTF16ToString(buf[:]), "LocalState", "Flick")
 }

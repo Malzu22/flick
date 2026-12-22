@@ -8,7 +8,7 @@ import (
 
 const (
 	AppName       = "Flick"
-	AppVersion    = "1.1.0"
+	AppVersion    = "1.2.0"
 	ProtoVersion  = 1
 	DefaultPort   = 48555
 	DiscoveryPort = 48555

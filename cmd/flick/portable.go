@@ -106,6 +106,9 @@ func findData(flagDir string, portable bool) dataPaths {
 		}
 		return normalPaths(flagDir)
 	}
+	if dir := storeDataDir(); dir != "" {
+		return normalPaths(dir)
+	}
 	if !portable {
 		return normalPaths(defaultDataDir())
 	}

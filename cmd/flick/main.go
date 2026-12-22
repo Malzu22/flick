@@ -64,6 +64,7 @@ func main() {
 		SettingsDir:  paths.settings,
 		PortableRoot: paths.root,
 		PCKey:        paths.pc,
+		Installed:    storeDataDir() != "",
 		DownloadDir:  *download,
 		DeviceName:   firstNonEmpty(*name, defaultName()),
 		Platform:     platformName(),

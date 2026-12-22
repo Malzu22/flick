@@ -144,7 +144,7 @@
 
   function loadState(st) {
     S.me = st.me; S.settings = st.settings; S.peers = st.peers || []; S.desktop = st.desktop;
-    S.portable = st.portable; S.dataPath = st.dataPath; S.platform = st.platform; S.ips = st.ips || []; S.port = st.port; S.scanning = st.scanning;
+    S.portable = st.portable; S.installed = st.installed; S.dataPath = st.dataPath; S.platform = st.platform; S.ips = st.ips || []; S.port = st.port; S.scanning = st.scanning;
     S.transfers = new Map((st.transfers || []).map((t) => [t.id, t]));
     S.requests = new Map((st.requests || []).map((r) => [r.id, r]));
     applyTheme(); renderMe(); renderDevices(); renderTransfers(); renderRequest(); renderScan(); setupPlatform();
@@ -717,7 +717,7 @@
         </details>
       </div>
       ${S.portable ? `<p class="about">Portable: settings and trusted devices are kept next to the app, in <span dir="auto">${esc(S.dataPath)}</span>. On a USB drive, quit Flick before you unplug it.</p>`
-        : S.platform === 'windows' ? `<p class="about">Flick can’t write to the folder it’s in, so settings are kept in <span dir="auto">${esc(S.dataPath)}</span>. Move Flick to another folder to make it portable.</p>` : ''}
+        : S.platform === 'windows' && !S.installed ? `<p class="about">Flick can’t write to the folder it’s in, so settings are kept in <span dir="auto">${esc(S.dataPath)}</span>. Move Flick to another folder to make it portable.</p>` : ''}
       <p class="about">Flick ${esc(me.version || '')}. Device ID ${esc((me.id || '').slice(0, 8))}. Direct transfers are encrypted (TLS 1.3, each device has its own key); code transfers are end‑to‑end encrypted.</p>
       <div class="sheet-actions">${S.desktop && !Native.any ? '<button class="btn danger" id="setQuit">Quit Flick</button>' : ''}<button class="btn primary" id="setDone">Done</button></div>`;
   }

@@ -1,10 +1,11 @@
 """Runs the real Flick.exe on Windows and checks that it is portable.
 
-usage: python portable_test.py Flick.exe relay.exe screenshot-folder
+usage: python portable_test.py Flick.exe relay.exe screenshot-folder store-package-folder
 """
-import glob, hashlib, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
+import ctypes, glob, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
+from ctypes import wintypes
 
-exe, relay_exe, shots = map(os.path.abspath, sys.argv[1:4])
+exe, relay_exe, shots, store = map(os.path.abspath, sys.argv[1:5])
 W = r'C:\flicktest'
 APP, LOCAL, TEMP = os.environ['APPDATA'], os.environ['LOCALAPPDATA'], tempfile.gettempdir()
 DL = os.path.join(os.path.expanduser('~'), 'Downloads', 'Flick')
@@ -92,6 +93,56 @@ def edge(d):
     return ps("Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -like '*%s*' -and $_.CommandLine -notlike '*--type=*' } | ForEach-Object ProcessId" % d)
 
 
+U = ctypes.WinDLL('user32', use_last_error=True)
+U.FindWindowW.restype = wintypes.HWND
+U.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, ctypes.c_void_p]
+U.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+
+
+def pick(d, mode, title, text, picture=None):
+    """Clicks through Windows' file picker: types text and presses OK, or cancels."""
+    got = {}
+
+    def ask():
+        try:
+            got['r'] = call(d, 'pick', {'mode': mode}).get('sources')
+        except Exception as e:
+            got['r'] = 'error: %s %s' % (e, getattr(e, 'read', lambda: '')())
+    th = threading.Thread(target=ask)
+    th.start()
+    h = None
+    for _ in range(100):
+        h = U.FindWindowW('#32770', title)
+        if h:
+            break
+        time.sleep(0.1)
+    if not h:
+        th.join(5)
+        return 'the picker never opened: %s' % got
+    time.sleep(1.5)
+    if picture:
+        shot(picture)
+    if text is None:
+        U.PostMessageW(h, 0x111, 2, 0)
+    else:
+        edits = []
+        PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def each(c, _):
+            b = ctypes.create_unicode_buffer(64)
+            U.GetClassNameW(wintypes.HWND(c), b, 64)
+            if b.value == 'Edit' and U.IsWindowVisible(wintypes.HWND(c)):
+                edits.append(c)
+            return True
+        U.EnumChildWindows(wintypes.HWND(h), PROC(each), 0)
+        for e in edits:
+            U.SendMessageW(e, 0xC, 0, ctypes.cast(ctypes.c_wchar_p(text), ctypes.c_void_p))
+        time.sleep(0.5)
+        U.PostMessageW(h, 0x111, 1, 0)
+    th.join(20)
+    return got.get('r', 'no answer')
+
+
 shutil.rmtree(W, ignore_errors=True)
 shutil.rmtree(DL, ignore_errors=True)
 A, B, SRC = (os.path.join(W, n) for n in ('Stick', 'Other PC', 'src'))
@@ -115,6 +166,20 @@ sa, sb = call(A, 'state'), call(B, 'state')
 check('runs in portable mode', sa['portable'] and sa['dataPath'].lower() == os.path.join(A, 'Flick Data').lower(), sa['dataPath'])
 time.sleep(8)
 check('window opened in Edge', bool(edge('Stick')))
+
+# 1b. Windows' own file picker, no helper scripts
+data = open(exe, 'rb').read().lower()
+check('no PowerShell or script hosts in the program', not [w for w in (b'powershell', b'encodedcommand', b'rundll32', b'cmd.exe') if w in data])
+f = os.path.join(SRC, 'Fotos ñ تجربة', 'set3', 'img_3.jpg')
+r = pick(A, 'files', 'Choose files to send', f, 'windows-0-picker.png')
+check('file picker', isinstance(r, list) and len(r) == 1 and r[0]['ref'].lower() == f.lower() and r[0]['size'] == 3 * 313, r)
+r = pick(A, 'files', 'Choose files to send', None)
+check('file picker cancelled', not r, r)
+f = os.path.join(SRC, 'Fotos ñ تجربة')
+r = pick(A, 'folder', 'Choose folders to send', f)
+check('folder picker', isinstance(r, list) and len(r) == 1 and r[0]['ref'].lower() == f.lower() and r[0]['dir'], r)
+info = ps("(Get-Item '%s').VersionInfo | ForEach-Object { $_.ProductName + ' ' + $_.FileVersion }" % exe)
+check('app details in the file', info.startswith('Flick 1.'), info)
 
 # 2. transfer
 call(A, 'peer/add', {'address': '127.0.0.1:48556'})
@@ -222,6 +287,55 @@ shutil.rmtree(old)
 
 check('nothing left on the PC', not (traces() - before), traces() - before)
 check('only received files in Downloads', '.flick-partial' not in os.listdir(DL), os.listdir(DL))
+# 8. the Microsoft Store version (registered for development, as the Store would install it)
+pkg = os.path.join(W, 'package')
+shutil.copytree(store, pkg)
+shutil.copy(exe, os.path.join(pkg, 'Flick.exe'))
+kits = sorted(glob.glob(r'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe'))
+if kits:
+    r = subprocess.run([kits[-1], 'pack', '/d', pkg, '/p', os.path.join(W, 'Flick.msix'), '/o'], capture_output=True, text=True)
+    check('Store package builds', r.returncode == 0, r.stdout[-600:] if r.returncode else '%.1f MB' % (os.path.getsize(os.path.join(W, 'Flick.msix')) / 1e6))
+ps(r"New-Item -Force HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock | New-ItemProperty -Force -Name AllowDevelopmentWithoutDevLicense -PropertyType DWORD -Value 1")
+r = subprocess.run(['powershell', '-NoProfile', '-Command', "Add-AppxPackage -Register '%s'" % os.path.join(pkg, 'AppxManifest.xml')], capture_output=True, text=True)
+pfn = ps("(Get-AppxPackage FlickTest).PackageFamilyName")
+check('Store package installs', bool(pfn), r.stderr[-800:])
+if pfn:
+    home = os.path.join(LOCAL, 'Packages', pfn, 'LocalState', 'Flick')
+    _inst = inst_file
+    inst_file = lambda d: (os.path.join(home, 'instance.json') if os.path.exists(os.path.join(home, 'instance.json')) else None) if d == 'STORE' else _inst(d)
+    subprocess.run(['explorer.exe', 'shell:AppsFolder\\%s!App' % pfn])
+    for _ in range(200):
+        if inst_file('STORE'):
+            break
+        time.sleep(0.1)
+    check('Store version starts, data in its own folder', bool(inst_file('STORE')), home)
+    if inst_file('STORE'):
+        time.sleep(8)
+        s = call('STORE', 'state')
+        check('knows it is installed', s['installed'] and not s['portable'])
+        check('Store version opens its window', bool(edge(pfn)))
+        pb = start(B, '-no-window', '-port', '48556')
+        sb = call(B, 'state')
+        call('STORE', 'peer/add', {'address': '127.0.0.1:48556'})
+        time.sleep(1)
+        call(B, 'peer/trust', {'id': s['me']['id'], 'trusted': True})
+        tid = call('STORE', 'send', {'targets': [sb['me']['id']], 'sources': [{'kind': 'path', 'ref': os.path.join(SRC, 'big.bin')}]})['ids'][0]
+        t = wait('STORE', tid)
+        check('Store version sends', t['state'] == 'done', t.get('error', ''))
+        r = pick('STORE', 'files', 'Choose files to send', os.path.join(SRC, 'big.bin'))
+        check('file picker in the Store version', isinstance(r, list) and len(r) == 1, r)
+        shot('windows-3-store.png')
+        print('info  firewall rules:', ps("(Get-NetFirewallRule -PolicyStore ActiveStore | Where-Object DisplayName -like '*Flick*' | ForEach-Object { $_.DisplayName + ' ' + $_.Direction + ' ' + $_.Action }) -join '; '"))
+        call('STORE', 'quit', {})
+        call(B, 'quit', {})
+        time.sleep(4)
+    ps("Get-AppxPackage FlickTest | Remove-AppxPackage")
+    time.sleep(3)
+    check('uninstalls completely', not (traces() - before) and not os.path.exists(home), traces() - before)
+
+r = subprocess.run([r'C:\Program Files\Windows Defender\MpCmdRun.exe', '-Scan', '-ScanType', '3', '-File', exe, '-DisableRemediation'], capture_output=True, text=True)
+print('info  Defender scan:', r.returncode, ' '.join((r.stdout + r.stderr).split())[-300:])
+
 size = sum(os.path.getsize(os.path.join(a, f)) for a, _, fs in os.walk(moved) for f in fs)
 print('folder size after use: %.1f MB' % (size / 1e6))
 print('RESULT:', 'all passed' if not failed else 'FAILED: ' + ', '.join(failed))

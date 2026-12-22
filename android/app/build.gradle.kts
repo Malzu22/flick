@@ -15,23 +15,21 @@ android {
         versionName = System.getenv("FLICK_VERSION") ?: "1.0.0"
     }
 
-    // A fixed key so new versions install over old ones. Use your own private
-    // key (kept out of the repository) before publishing on Google Play.
+    // A fixed, private key, so new versions install over old ones and nobody
+    // else can make an update for this app.
+    val keyFile = System.getenv("ANDROID_KEY_FILE")
     signingConfigs {
-        create("flick") {
-            storeFile = file("../flick.keystore")
-            storePassword = "flickflick"
-            keyAlias = "flick"
-            keyPassword = "flickflick"
+        if (keyFile != null) create("private") {
+            storeFile = file(keyFile)
+            storePassword = System.getenv("ANDROID_KEY_PASSWORD")
+            keyAlias = "app"
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("flick")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("flick")
+            signingConfig = if (keyFile != null) signingConfigs.getByName("private") else null
         }
     }
     compileOptions {
