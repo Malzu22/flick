@@ -1088,6 +1088,7 @@ func (r *receiver) shutdown() {
 		list = append(list, s)
 	}
 	r.mu.Unlock()
+	unfinished := false
 	for _, s := range list {
 		r.flushMetas(s)
 		s.mu.Lock()
@@ -1099,7 +1100,13 @@ func (r *receiver) shutdown() {
 			}
 			f.mu.Unlock()
 		}
+		if s.State == "accepted" {
+			unfinished = true
+		}
 		s.mu.Unlock()
+	}
+	if !unfinished { // leave no empty hidden folder behind
+		_ = os.Remove(filepath.Join(r.e.cfg.settings().DownloadDir, partialDirName))
 	}
 }
 
@@ -1119,6 +1126,11 @@ func (r *receiver) load() {
 		age := time.Since(s.Created)
 		if age > 72*time.Hour || (s.State != "accepted" && s.State != "done") {
 			os.Remove(p)
+			continue
+		}
+		if s.State == "accepted" && !isDir(filepath.Join(s.Base, partialDirName)) {
+			// Its folder isn't here (another PC, or a different drive letter).
+			// The sender offers it again and pieces that did arrive are reused.
 			continue
 		}
 		s.files = map[int]*inFile{}

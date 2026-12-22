@@ -27,18 +27,23 @@ type Hooks interface {
 // Options configure an engine.
 type Options struct {
 	DataDir     string
-	DownloadDir string
-	DeviceName  string
-	Platform    string
-	Model       string
-	Port        int // LAN port; 0 = default
-	UIPort      int // 0 = random
-	UIAddr      string
-	NoUDP       bool // iOS: no multicast without a special entitlement
-	Workers     int
-	Desktop     bool // native dialogs, open/reveal
-	Hooks       Hooks
-	Logf        func(format string, args ...interface{})
+	SettingsDir string // where settings.json lives; default DataDir
+	// Portable use: PortableRoot is the program's folder (saved paths inside it
+	// are kept relative) and PCKey identifies the computer it's running on.
+	PortableRoot string
+	PCKey        string
+	DownloadDir  string
+	DeviceName   string
+	Platform     string
+	Model        string
+	Port         int // LAN port; 0 = default
+	UIPort       int // 0 = random
+	UIAddr       string
+	NoUDP        bool // iOS: no multicast without a special entitlement
+	Workers      int
+	Desktop      bool // native dialogs, open/reveal
+	Hooks        Hooks
+	Logf         func(format string, args ...interface{})
 	// OnShow is called when a second launch asks this one to show its window.
 	OnShow func()
 	// OnQuit is called when the interface asks to quit.
@@ -115,9 +120,13 @@ func New(opt Options) (*Engine, error) {
 	if opt.DeviceName == "" {
 		opt.DeviceName = "My device"
 	}
+	if opt.SettingsDir == "" {
+		opt.SettingsDir = opt.DataDir
+	}
+	home, _ := os.UserHomeDir()
+	stdDownload := filepath.Join(home, "Downloads", "Flick")
 	if opt.DownloadDir == "" {
-		home, _ := os.UserHomeDir()
-		opt.DownloadDir = filepath.Join(home, "Downloads", "Flick")
+		opt.DownloadDir = stdDownload
 	}
 	cert, fp, err := loadIdentity(opt.DataDir)
 	if err != nil {
@@ -136,7 +145,7 @@ func New(opt Options) (*Engine, error) {
 		histDirty:  make(chan struct{}, 1),
 		uiToken:    randID(16),
 	}
-	e.cfg = loadConfig(opt.DataDir, opt.DeviceName, opt.DownloadDir)
+	e.cfg = loadConfig(&opt, stdDownload)
 	e.blobs = newBlobBridge(e)
 	return e, nil
 }
@@ -148,6 +157,9 @@ func (e *Engine) Start() error {
 	e.ctx, e.cancel = context.WithCancel(context.Background())
 	e.loadHistory()
 	for _, k := range e.cfg.known() {
+		if k.ID == e.id {
+			continue // this device, remembered by another PC using the same folder
+		}
 		p := &Peer{DeviceInfo: k.DeviceInfo, Addr: k.Addr, Trusted: k.Trusted, Manual: k.Manual, Recent: k.Recent}
 		if k.Seen > 0 {
 			p.LastSeen = time.UnixMilli(k.Seen)

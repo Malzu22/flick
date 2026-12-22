@@ -37,7 +37,8 @@ var (
 func quit() { quitOnce.Do(func() { close(quitCh) }) }
 
 func main() {
-	dataDir := flag.String("data", defaultDataDir(), "settings folder")
+	dataFlag := flag.String("data", "", "settings folder")
+	portable := flag.Bool("portable", runtime.GOOS == "windows", "keep settings in \"Flick Data\" next to the program")
 	port := flag.Int("port", 0, "network port (default 48555)")
 	uiPort := flag.Int("ui-port", 0, "local interface port")
 	shell := flag.Bool("shell", false, "run inside a native app window (prints the interface address)")
@@ -47,27 +48,31 @@ func main() {
 	workers := flag.Int("workers", 6, "parallel connections per transfer")
 	flag.Parse()
 
-	_ = os.MkdirAll(*dataDir, 0o700)
-	setupLog(*dataDir, *shell)
+	paths := findData(*dataFlag, *portable)
+	_ = os.MkdirAll(paths.dir, 0o700)
+	setupLog(paths.dir, *shell)
 
-	instPath := filepath.Join(*dataDir, "instance.json")
-	if !*shell && showExisting(instPath) {
+	instPath := filepath.Join(paths.dir, "instance.json")
+	if !*shell && tellInstance(instPath, "show") {
 		return
 	}
 
 	engine.UIFiles = web.FS()
 	var win *window
 	opt := engine.Options{
-		DataDir:     *dataDir,
-		DownloadDir: *download,
-		DeviceName:  firstNonEmpty(*name, defaultName()),
-		Platform:    platformName(),
-		Model:       modelName(),
-		Port:        *port,
-		UIPort:      *uiPort,
-		Workers:     *workers,
-		Desktop:     true,
-		OnQuit:      quit,
+		DataDir:      paths.dir,
+		SettingsDir:  paths.settings,
+		PortableRoot: paths.root,
+		PCKey:        paths.pc,
+		DownloadDir:  *download,
+		DeviceName:   firstNonEmpty(*name, defaultName()),
+		Platform:     platformName(),
+		Model:        modelName(),
+		Port:         *port,
+		UIPort:       *uiPort,
+		Workers:      *workers,
+		Desktop:      true,
+		OnQuit:       quit,
 	}
 	opt.OnShow = func() {
 		if *shell {
@@ -101,7 +106,7 @@ func main() {
 			quit()
 		}()
 	} else {
-		win = newWindow(url, *dataDir)
+		win = newWindow(url, paths.dir)
 		if !*noWindow {
 			win.open()
 		}
@@ -124,13 +129,19 @@ func watchdog(e *engine.Engine, win *window, headless bool) {
 	start := time.Now()
 	idle := 0
 	for {
-		time.Sleep(3 * time.Second)
-		if headless || e.KeepRunning() || time.Since(start) < 45*time.Second {
+		time.Sleep(2 * time.Second)
+		n, last := e.UIClients()
+		// When our own window's process has ended there's nothing to wait
+		// for: stop soon, so a USB drive can be unplugged.
+		grace := 25 * time.Second
+		if win.closed() {
+			grace = 3 * time.Second
+		}
+		if headless || e.KeepRunning() || (last.IsZero() && time.Since(start) < 45*time.Second) {
 			idle = 0
 			continue
 		}
-		n, last := e.UIClients()
-		if n > 0 || time.Since(last) < 25*time.Second || e.ActiveTransfers() > 0 {
+		if n > 0 || time.Since(last) < grace || e.ActiveTransfers() > 0 {
 			idle = 0
 			continue
 		}
@@ -144,7 +155,9 @@ func watchdog(e *engine.Engine, win *window, headless bool) {
 	}
 }
 
-func showExisting(instPath string) bool {
+// tellInstance sends "show" or "quit" to the Flick described by instPath and
+// reports whether one is running.
+func tellInstance(instPath, cmd string) bool {
 	b, err := os.ReadFile(instPath)
 	if err != nil {
 		return false
@@ -154,7 +167,10 @@ func showExisting(instPath string) bool {
 		return false
 	}
 	c := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil}}
-	req, _ := http.NewRequest("POST", in.URL+"ui/show", nil)
+	req, err := http.NewRequest("POST", in.URL+"ui/"+cmd, nil)
+	if err != nil {
+		return false
+	}
 	req.Header.Set("X-Flick-Token", in.Token)
 	req.Host = strings.TrimSuffix(strings.TrimPrefix(in.URL, "http://"), "/")
 	resp, err := c.Do(req)

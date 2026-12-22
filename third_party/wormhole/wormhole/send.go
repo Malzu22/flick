@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -495,6 +494,7 @@ func (c *Client) SendDirectory(ctx context.Context, directoryName string, entrie
 
 	code, resultCh, err := c.sendFileDirectory(ctx, offer, zipInfo.file, opts...)
 	if err != nil {
+		zipInfo.file.Close()
 		return "", nil, err
 	}
 
@@ -517,16 +517,20 @@ type zipResult struct {
 }
 
 func makeTmpZip(directoryName string, entries []DirectoryEntry) (*zipResult, error) {
-	f, err := ioutil.TempFile("", "wormhole-william-dir")
-	if err != nil {
-		return nil, err
-	}
-
 	if len(entries) < 1 {
 		return nil, errors.New("no files provided")
 	}
 
-	defer os.Remove(f.Name())
+	tmp, err := createTmpFile()
+	if err != nil {
+		return nil, err
+	}
+	f, done := tmp, false
+	defer func() {
+		if !done {
+			tmp.Close() // also deletes it
+		}
+	}()
 
 	if strings.TrimSpace(directoryName) == "" {
 		return nil, errors.New("directoryName must be set")
@@ -590,6 +594,7 @@ func makeTmpZip(directoryName string, entries []DirectoryEntry) (*zipResult, err
 		return nil, err
 	}
 
+	done = true
 	result := zipResult{
 		file:     f,
 		numBytes: totalBytes,

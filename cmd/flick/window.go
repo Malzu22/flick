@@ -16,6 +16,7 @@ type window struct {
 	mu      sync.Mutex
 	cmd     *exec.Cmd
 	alive   bool
+	app     bool // opened as our own app window at least once
 }
 
 func newWindow(url, dataDir string) *window {
@@ -31,12 +32,15 @@ func (w *window) open() {
 			"--user-data-dir=" + w.profile,
 			"--no-first-run", "--no-default-browser-check", "--disable-sync",
 			"--disable-background-mode", "--disable-extensions", "--disable-default-apps",
+			// keep the window's profile small and quiet; it may be on a USB drive
+			"--disable-component-update", "--disable-background-networking", "--disk-cache-size=1048576",
 			"--disable-features=Translate,msEdgeSidebarV2,msImplicitSignin",
 			"--window-size=1180,820",
 		}
 		cmd := browserCmd(bin, args...)
 		if err := cmd.Start(); err == nil {
 			log.Printf("window: %s", filepath.Base(bin))
+			w.app = true
 			if !w.alive {
 				w.cmd = cmd
 				w.alive = true
@@ -57,10 +61,11 @@ func (w *window) open() {
 	openDefaultBrowser(w.url)
 }
 
-func (w *window) running() bool {
+// closed reports whether our app window was opened and its process has ended.
+func (w *window) closed() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.alive
+	return w.app && !w.alive
 }
 
 func (w *window) close() {

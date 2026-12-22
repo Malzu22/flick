@@ -144,6 +144,32 @@ func writeJSONFile(p string, v interface{}) error {
 	return os.Rename(tmp, p)
 }
 
+// writeJSONSafe also waits until the data is on the disk, so pulling out a USB
+// drive can't leave a half-written file.
+func writeJSONSafe(p string, v interface{}) error {
+	b, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
+		return err
+	}
+	tmp := p + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
 func readJSONFile(p string, v interface{}) error {
 	b, err := os.ReadFile(p)
 	if err != nil {

@@ -125,12 +125,15 @@ type uiState struct {
 	Port      int         `json:"port"`
 	Version   string      `json:"version"`
 	Scanning  bool        `json:"scanning"`
+	Portable  bool        `json:"portable"`
+	DataPath  string      `json:"dataPath"`
 }
 
 func (e *Engine) state() *uiState {
 	st := &uiState{
 		Me: e.Info(), Settings: e.cfg.settings(), Peers: e.peerList(), Transfers: e.transferList(),
 		Desktop: e.opt.Desktop, Platform: e.opt.Platform, Port: e.lanPort, Version: AppVersion,
+		Portable: e.opt.PortableRoot != "", DataPath: e.opt.SettingsDir,
 	}
 	e.mu.Lock()
 	for _, r := range e.requests {
@@ -323,6 +326,13 @@ func (e *Engine) uiAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		if !e.pathAllowed(in.Path) {
 			fail(errors.New("not allowed"))
+			return
+		}
+		if in.Path == e.cfg.settings().DownloadDir {
+			_ = os.MkdirAll(in.Path, 0o755) // nothing received yet
+		}
+		if _, err := os.Stat(in.Path); err != nil {
+			fail(errors.New("That isn't on this computer anymore. It may have been moved, deleted, or received on another PC."))
 			return
 		}
 		var err error

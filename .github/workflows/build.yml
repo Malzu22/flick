@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p logs out
           go vet ./engine ./cmd/... ./mobile ./web 2>&1 | tee logs/desktop.log
-          go test ./engine -count=1 2>&1 | tail -30 | tee -a logs/desktop.log
+          go test ./engine ./cmd/flick -count=1 2>&1 | tail -30 | tee -a logs/desktop.log
       - name: Build Windows (portable .exe)
         run: |
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $LDFLAGS" -o out/Flick.exe ./cmd/flick 2>&1 | tee -a logs/desktop.log
@@ -48,6 +48,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: log-desktop, path: logs/ }
+
+  windows-test:
+    name: Portable test on Windows
+    runs-on: windows-latest
+    needs: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - uses: actions/download-artifact@v4
+        with: { name: desktop, path: desktop }
+      - name: Test
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          mkdir -p logs
+          go test ./engine ./cmd/flick -count=1 2>&1 | tail -40 | tee logs/windows-test.log
+          go build -o relay.exe ./internal/devtools/relay
+          python packaging/windows/portable_test.py desktop/Flick.exe relay.exe logs 2>&1 | tee -a logs/windows-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: log-windows-test, path: logs/ }
 
   android:
     name: Android
@@ -154,7 +177,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [desktop, android, ios, mac]
+    needs: [desktop, windows-test, android, ios, mac]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -173,6 +196,7 @@ jobs:
           run: ${{ github.run_number }}
           commit: ${{ github.sha }}
           desktop: ${{ needs.desktop.result }}
+          windows-test: ${{ needs.windows-test.result }}
           android: ${{ needs.android.result }}
           ios: ${{ needs.ios.result }}
           mac: ${{ needs.mac.result }}
