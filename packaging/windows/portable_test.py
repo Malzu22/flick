@@ -138,7 +138,16 @@ def pick(d, mode, title, text, picture=None):
         for e in edits:
             U.SendMessageW(e, 0xC, 0, ctypes.cast(ctypes.c_wchar_p(text), ctypes.c_void_p))
         time.sleep(0.5)
-        U.PostMessageW(h, 0x111, 1, 0)
+        # A typed folder is opened by the first click and chosen by the second.
+        for _ in range(3):
+            U.PostMessageW(h, 0x111, 1, 0)
+            th.join(4)
+            if not th.is_alive():
+                break
+        else:
+            U.PostMessageW(h, 0x111, 2, 0)
+            th.join(5)
+            return 'stayed open'
     th.join(20)
     return got.get('r', 'no answer')
 
