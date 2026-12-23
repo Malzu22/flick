@@ -185,7 +185,7 @@ open(W + '/later.bin', 'wb').write(os.urandom(5_000_000))
 t = wait(call('send', {'targets': [info['id']], 'sources': [{'kind': 'path', 'ref': W + '/later.bin'}]})['ids'][0], 60)
 check('receives in the background from a trusted device', t['state'] == 'done', '%s %s' % (t['state'], t.get('error', '')))
 
-crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or ('Fatal signal' in l and 'flick' in l)]
+crash = [l for l in adb('logcat', '-d').splitlines() if 'Process: ' + PKG in l or ('Fatal signal' in l and 'flick' in l)]
 check('no crashes', not crash, crash[:3])
 pc.terminate()
 print('RESULT:', 'all passed' if not failed else 'FAILED: ' + ', '.join(failed))

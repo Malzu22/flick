@@ -83,8 +83,8 @@
   window.flickNative = {
     receive(msg) {
       if (typeof msg === 'string') { try { msg = JSON.parse(msg); } catch (e) { return; } }
-      if (msg.type === 'picked') addSources(msg.sources || []);
-      else if (msg.type === 'text') { S.text = (S.text ? S.text + '\n' : '') + (msg.text || ''); renderSelection(); }
+      if (msg.type === 'picked') { showTab('send'); addSources(msg.sources || []); }
+      else if (msg.type === 'text') { showTab('send'); S.text = (S.text ? S.text + '\n' : '') + (msg.text || ''); renderSelection(); }
       else if (msg.type === 'cancelled') S.pendingTarget = null;
       else if (msg.type === 'error') toast('error', msg.msg || 'Something went wrong');
       else if (msg.type === 'toast') toast(msg.level || 'info', msg.msg);
@@ -638,7 +638,7 @@
       <div class="req-from">${glyphFor(r.peerPlatform)}<div><strong id="reqTitle" dir="auto">${esc(r.peerName)}</strong>wants to send you</div></div>
       <div class="req-what">${esc(what)}${r.total ? ' <span class="muted" style="font-weight:600">' + fmtSize(r.total) + '</span>' : ''}</div>
       ${r.text ? `<div class="msg" dir="auto">${esc(r.text)}</div>` : ''}
-      ${(r.names || []).length ? `<ul class="req-names">${r.names.map((n) => `<li dir="auto">${esc(n)}</li>`).join('')}${more > 0 ? `<li class="muted">and ${more} more</li>` : ''}</ul>` : ''}
+      ${(r.names || []).length ? `<ul class="req-names">${r.names.map((n) => `<li dir="ltr">${n.split('/').map((x) => `<bdi>${esc(x)}</bdi>`).join('/')}</li>`).join('')}${more > 0 ? `<li class="muted">and ${more} more</li>` : ''}</ul>` : ''}
       ${low ? `<p class="warn">Needs ${fmtSize(r.total)}, but only ${fmtSize(r.free)} is free on this device.</p>` : ''}
       <label class="check-row"><input type="checkbox" id="reqTrust"${r.trusted ? ' checked' : ''}> Always accept from ${esc(r.peerName)}</label>
       ${reqs.length > 1 ? `<p class="queue-note">${plural(reqs.length - 1, 'more request')} waiting</p>` : ''}

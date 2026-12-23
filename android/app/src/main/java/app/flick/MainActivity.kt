@@ -329,7 +329,10 @@ class MainActivity : Activity() {
         io.execute {
             val arr = JSONArray()
             uris.forEach { u -> describe(u)?.let { arr.put(it) } }
-            picked(arr)
+            if (arr.length() < uris.size) {
+                deliver("""{"type":"error","msg":"Flick wasn't allowed to read ${if (uris.size == 1) "that file" else "some of those files"}. Try adding it with the Files button."}""")
+            }
+            if (arr.length() > 0) picked(arr)
         }
     }
 
