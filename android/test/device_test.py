@@ -55,7 +55,15 @@ def screen():
 def find(text, secs=60, exact=False):
     end = time.time() + secs
     while time.time() < end:
-        for t, x, y in screen():
+        now = screen()
+        if any("isn't responding" in t or 'isn&apos;t responding' in t for t, _, _ in now):
+            print('info  emulator:', [t for t, _, _ in now][:4], flush=True)
+            for t, x, y in now:
+                if t == 'Wait':
+                    adb('shell', 'input', 'tap', str(x), str(y))
+            time.sleep(2)
+            continue
+        for t, x, y in now:
             if t == text or (not exact and text in t):
                 return x, y
         time.sleep(1)
@@ -96,6 +104,7 @@ for i in range(60):
     os.makedirs('%s/set%d' % (d, i % 3), exist_ok=True)
     open('%s/set%d/car %d.jpg' % (d, i % 3, i), 'wb').write(os.urandom(i * 997))
 
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 r = adb('install', '-r', '-g', apk, timeout=300)
 check('installs', 'Success' in r, r.strip())
 adb('logcat', '-c')
@@ -136,22 +145,33 @@ accept_on_pc()
 t = incoming(1)
 check('message arrives on the computer', bool(t) and t.get('text') == 'hello from another app', t and t.get('text'))
 
+# a file shared from another app (the way Android's own Files app shares it)
 photo = os.urandom(8_000_000)
 open(W + '/photo.jpg', 'wb').write(photo)
-adb('push', W + '/photo.jpg', '/sdcard/Pictures/holiday photo.jpg')
-adb('shell', "content call --method scan_volume --uri content://media --arg external_primary")
-time.sleep(4)
-rows = adb('shell', "content query --uri content://media/external/images/media --projection _id:_display_name")
-m = re.search(r'_id=(\d+), _display_name=holiday photo', rows)
-check('photo is in the gallery', bool(m), rows[-300:] if not m else '')
-if m:
-    adb('shell', "am start -n %s/app.flick.MainActivity -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM content://media/external/images/media/%s --grant-read-uri-permission" % (PKG, m.group(1)))
-    check('share a photo from another app', bool(find('holiday photo.jpg', 40)))
-    shot('3-photo')
-    tap('Test pc1', 20, exact=False)
-    t = incoming(2)
-    f = W + '/received/holiday photo.jpg'
-    check('photo arrives identical', bool(t) and os.path.exists(f) and open(f, 'rb').read() == photo, t and t.get('error'))
+adb('push', W + '/photo.jpg', '/sdcard/Download/holiday photo.jpg')
+uri = 'content://com.android.externalstorage.documents/document/primary%3ADownload%2Fholiday%20photo.jpg'
+r = subprocess.run(['adb', 'shell', "am start -n %s/app.flick.MainActivity -a android.intent.action.SEND -d '%s' -t image/jpeg --eu android.intent.extra.STREAM '%s' --grant-read-uri-permission" % (PKG, uri, uri)], capture_output=True, text=True)
+check('share a photo from another app', bool(find('holiday photo.jpg', 40)), (r.stdout + r.stderr)[-300:])
+shot('3-photo')
+tap('Test pc1', 20, exact=False)
+t = incoming(2)
+f = W + '/received/holiday photo.jpg'
+check('photo arrives identical', bool(t) and os.path.exists(f) and open(f, 'rb').read() == photo, t and t.get('error'))
+
+# the Files button and Android's file picker
+adb('push', W + '/photo.jpg', '/sdcard/Download/contract.jpg')
+adb('shell', 'content call --method scan_volume --uri content://media --arg external_primary')
+tap('Send', 20)
+tap('Files', 20)
+ok = tap('contract.jpg', 40)
+if not ok:
+    print('info  picker shows:', [t for t, _, _ in screen()][:40])
+shot('3-picker')
+check('pick a file with the Files button', ok and bool(find('Now tap a device to send.', 30)))
+tap('Test pc1', 20, exact=False)
+t = incoming(3)
+f = W + '/received/contract.jpg'
+check('picked file arrives identical', bool(t) and os.path.exists(f) and open(f, 'rb').read() == photo, t and t.get('error'))
 call('quit', {})
 pc.wait(15)
 
