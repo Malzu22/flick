@@ -1,0 +1,73 @@
+go: downloading golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca
+go: golang.org/x/mobile@v0.0.0-20261210021432-8278c22f72ca requires go >= 1.26.0; switching to go1.26.12
+go: downloading go1.26.12 (linux/amd64)
+go: downloading golang.org/x/mod v0.44.0
+go: downloading golang.org/x/sync v0.25.0
+go: downloading golang.org/x/tools v0.54.0
+go: golang.org/x/mobile@v0.0.0-20261210021432-8278c22f72ca requires go >= 1.26.0; switching to go1.26.12
+go: golang.org/x/mobile@v0.0.0-20261210021432-8278c22f72ca requires go >= 1.26.0; switching to go1.26.12
+go: upgraded go 1.24 => 1.26.0
+go: added golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca
+go: added golang.org/x/mod v0.44.0
+go: added golang.org/x/sync v0.25.0
+go: added golang.org/x/tools v0.54.0
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libgojni.so.
+
+> Task :app:generateReleaseResValues
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:optimizeReleaseResources
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeExtDexRelease
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798064185033.json
+
+BUILD SUCCESSFUL in 27s
+42 actionable tasks: 42 executed
+No signing key in the repository's secrets: the app is unsigned.

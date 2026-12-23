@@ -1,0 +1,18 @@
+Android API 36 16
+PASS  installs Serving...
+Performing Incremental Install
+Success
+Install command complete in 3975 ms
+PASS  opens and shows the interface 
+PASS  finds a nearby computer by itself 
+PASS  share text from another app 
+PASS  message arrives on the computer hello from another app
+PASS  pick a file with the Files button 
+PASS  picked file arrives identical None
+PASS  a computer can reach the phone sdk_gphone64_x86_64
+PASS  asks before receiving 
+PASS  receives files done 
+PASS  every byte identical, in Download/Flick 61 files
+PASS  receives in the background from a trusted device done 
+PASS  no crashes []
+RESULT: all passed

@@ -1,0 +1,35 @@
+ok  	github.com/Malzu22/flick/engine	1.112s
+ok  	github.com/Malzu22/flick/cmd/flick	0.103s
+PASS  runs in portable mode C:\flicktest\Stick\Flick Data
+PASS  window opened in Edge 
+PASS  no PowerShell or script hosts in the program 
+PASS  file picker [{'kind': 'path', 'ref': 'C:\\flicktest\\src\\Fotos ñ تجربة\\set3\\img_3.jpg', 'name': 'img_3.jpg', 'size': 939, 'mtime': 1798064223693}]
+PASS  file picker cancelled None
+PASS  folder picker [{'kind': 'path', 'ref': 'C:\\flicktest\\src\\Fotos ñ تجربة', 'name': 'Fotos ñ تجربة', 'size': 14038050, 'mtime': 1798064223696, 'dir': True}]
+PASS  app details in the file Flick 1.2.0
+PASS  file and folder sent done  2.5s
+PASS  every byte identical 
+PASS  folder by code 
+PASS  no temporary files after sending set()
+PASS  quits after the window closes 7s
+PASS  folder can be moved right after 
+PASS  same identity after moving 
+PASS  name, trusted devices and history kept 
+PASS  second launch reuses the running one 
+PASS  temporary file gone even if killed during: 1, after: set()
+PASS  settings from 1.0 carried over C:\Users\runneradmin\Downloads\Flick
+PASS  old settings folder untouched ['settings.json']
+PASS  nothing left on the PC set()
+PASS  only received files in Downloads ['big.bin', 'Fotos ñ تجربة', 'Fotos ñ تجربة (1)']
+PASS  Store package builds 3.7 MB
+PASS  Store package installs 
+PASS  Store version starts, data in its own folder C:\Users\runneradmin\AppData\Local\Packages\FlickTest_3kdw8mb91xqj0\LocalState\Flick
+PASS  knows it is installed 
+PASS  Store version opens its window 
+PASS  Store version sends 
+PASS  file picker in the Store version [{'kind': 'path', 'ref': 'C:\\flicktest\\src\\big.bin', 'name': 'big.bin', 'size': 314572800, 'mtime': 1798064223683}]
+info  firewall rules: Flick Inbound Allow; Flick Inbound Allow; Flick Outbound Allow; Flick Inbound Allow
+PASS  uninstalls completely set()
+info  Defender scan: 0 Scan starting... Scan finished. Scanning D:\a\flick\flick\desktop\Flick.exe found no threats.
+folder size after use: 30.4 MB
+RESULT: all passed
