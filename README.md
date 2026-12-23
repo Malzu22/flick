@@ -11,14 +11,14 @@ Send files and folders of any size between your devices, and to other people, di
 
 ## Downloads
 
-Get the latest build from [Releases](../../releases/latest).
+Click a file to download the latest version.
 
 | Platform | File | How to install |
 |---|---|---|
-| Windows 10/11 | `Flick.exe` (`Flick-ARM64.exe` for ARM PCs) | Portable, no installer: put it in any folder or on a USB drive and run it. On first run click **More info → Run anyway**, then **Allow** in the firewall prompt. |
-| Mac (macOS 11+) | `Flick-Mac.zip` | Unzip and drag Flick to Applications. The first time, right‑click it and choose **Open** (or System Settings → Privacy & Security → **Open Anyway**). |
-| Android 7+ | `Flick.apk` | Open it on the phone and allow "Install unknown apps" for your browser or Files app. |
-| iPhone / iPad (iOS 15+) | `Flick.ipa` | Apple only allows signed apps. Install it with [Sideloadly](https://sideloadly.io) or AltStore using your Apple ID; with a free Apple ID it has to be refreshed every 7 days. With a paid developer account it lasts a year. |
+| Windows 10/11 | [`Flick.exe`](https://github.com/Malzu22/flick/raw/dist/Flick.exe) ([`Flick-ARM64.exe`](https://github.com/Malzu22/flick/raw/dist/Flick-ARM64.exe) for ARM PCs) | Portable, no installer: put it in any folder or on a USB drive and run it. On first run click **More info → Run anyway**, then **Allow** in the firewall prompt. |
+| Mac (macOS 11+) | [`Flick-Mac.zip`](https://github.com/Malzu22/flick/raw/dist/Flick-Mac.zip) | Unzip and drag Flick to Applications. The first time, right‑click it and choose **Open** (or System Settings → Privacy & Security → **Open Anyway**). |
+| Android 7+ | [`Flick.apk`](https://github.com/Malzu22/flick/raw/dist/Flick.apk) | Open it on the phone and allow "Install unknown apps" for your browser or Files app. |
+| iPhone / iPad (iOS 15+) | [`Flick.ipa`](https://github.com/Malzu22/flick/raw/dist/Flick.ipa) | Apple only allows signed apps. Install it with [Sideloadly](https://sideloadly.io) or AltStore using your Apple ID; with a free Apple ID it has to be refreshed every 7 days. With a paid developer account it lasts a year. |
 
 ### Portable on Windows
 

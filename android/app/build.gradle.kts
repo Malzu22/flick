@@ -12,7 +12,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = (System.getenv("FLICK_BUILD") ?: "1").toInt()
-        versionName = System.getenv("FLICK_VERSION") ?: "1.0.0"
+        versionName = System.getenv("FLICK_VERSION") ?: "1.2.0"
     }
 
     // A fixed, private key, so new versions install over old ones and nobody
