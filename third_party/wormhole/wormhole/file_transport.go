@@ -615,7 +615,14 @@ func (t *fileTransport) handleIncomingConnection(conn net.Conn, readyCh chan<- n
 	}
 }
 
+// LocalAddresses, when set, supplies this device's addresses. (Flick: Android 11
+// and later don't let programs list network interfaces themselves.)
+var LocalAddresses func() []string
+
 var nonLocalhostAddresses = func() []string {
+	if LocalAddresses != nil {
+		return LocalAddresses()
+	}
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
 		return nil

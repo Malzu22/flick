@@ -22,8 +22,17 @@ def check(name, ok, extra=''):
         failed.append(name)
 
 
+PC = 'pc1'
+
+
+def start_pc(port):
+    p = subprocess.Popen([flick, '-data', W + '/' + PC, '-download', W + '/received', '-name', 'Test ' + PC, '-port', str(port), '-no-window'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    return p
+
+
 def call(path, body=None):
-    i = json.load(open(W + '/pc/instance.json'))
+    i = json.load(open(W + '/' + PC + '/instance.json'))
     r = urllib.request.Request(i['url'] + 'ui/' + path, data=None if body is None else json.dumps(body).encode(), method='GET' if body is None else 'POST')
     r.add_header('X-Flick-Token', i['token'])
     r.add_header('Content-Type', 'application/json')
@@ -95,44 +104,92 @@ check('opens and shows the interface', bool(find('Nearby', 90)))
 time.sleep(2)
 shot('1-start')
 
-pc = subprocess.Popen([flick, '-data', W + '/pc', '-download', W + '/received', '-name', 'Test PC', '-port', '48600', '-no-window'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(3)
-adb('forward', 'tcp:48700', 'tcp:48555')
-info = call('peer/add', {'address': '127.0.0.1:48700'})
-check('another device can reach it', info.get('platform') == 'android', info.get('name'))
+# 1. the phone finds a computer by itself and sends to it
+# (the emulator's network can reach this computer, but not the other way round)
+pc = start_pc(48555)
+tap('Look for devices again', 20)
+check('finds a nearby computer by itself', bool(find('Test pc1', 60)))
+shot('2-found')
 
-# 1. a video and a folder, approved on the phone
+
+def accept_on_pc():
+    for _ in range(80):
+        for q in call('state')['requests'] or []:
+            call('request/accept', {'id': q['id'], 'trust': True})
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def incoming(n):
+    for _ in range(120):
+        got = [t for t in call('state')['transfers'] if t['dir'] == 'in' and t['state'] == 'done']
+        if len(got) >= n:
+            return got[0]
+        time.sleep(0.5)
+
+
+adb('shell', "am start -n %s/app.flick.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'hello from another app'" % PKG)
+check('share text from another app', bool(find('hello from another app', 40)))
+tap('Test pc1', 20, exact=False)
+accept_on_pc()
+t = incoming(1)
+check('message arrives on the computer', bool(t) and t.get('text') == 'hello from another app', t and t.get('text'))
+
+photo = os.urandom(8_000_000)
+open(W + '/photo.jpg', 'wb').write(photo)
+adb('push', W + '/photo.jpg', '/sdcard/Pictures/holiday photo.jpg')
+adb('shell', "content call --method scan_volume --uri content://media --arg external_primary")
+time.sleep(4)
+rows = adb('shell', "content query --uri content://media/external/images/media --projection _id:_display_name")
+m = re.search(r'_id=(\d+), _display_name=holiday photo', rows)
+check('photo is in the gallery', bool(m), rows[-300:] if not m else '')
+if m:
+    adb('shell', "am start -n %s/app.flick.MainActivity -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM content://media/external/images/media/%s --grant-read-uri-permission" % (PKG, m.group(1)))
+    check('share a photo from another app', bool(find('holiday photo.jpg', 40)))
+    shot('3-photo')
+    tap('Test pc1', 20, exact=False)
+    t = incoming(2)
+    f = W + '/received/holiday photo.jpg'
+    check('photo arrives identical', bool(t) and os.path.exists(f) and open(f, 'rb').read() == photo, t and t.get('error'))
+call('quit', {})
+pc.wait(15)
+
+# 2. a computer sends to the phone
+PC = 'pc2'
+pc = start_pc(48600)
+adb('forward', 'tcp:48555', 'tcp:48555')
+info = call('peer/add', {'address': '127.0.0.1:48555'})
+check('a computer can reach the phone', info.get('platform') == 'android', info.get('name'))
+adb('shell', 'am', 'start', '-n', PKG + '/app.flick.MainActivity')
+
+# a video and a folder, approved on the phone
 tid = call('send', {'targets': [info['id']], 'sources': [{'kind': 'path', 'ref': W + '/src/video.mp4'}, {'kind': 'path', 'ref': d, 'dir': True}]})['ids'][0]
 check('asks before receiving', bool(find('wants to send you', 40)))
-shot('2-request')
-tap('Always accept from Test PC', 20, exact=False)
+shot('4-request')
+tap('Always accept from Test pc2', 20, exact=False)
 time.sleep(1)
 tap('Accept', 20)
 t = wait(tid)
 check('receives files', t['state'] == 'done', '%s %s' % (t['state'], t.get('error', '')))
 time.sleep(2)
-shot('3-received')
+shot('5-received')
 subprocess.run(['adb', 'pull', '/sdcard/Download/Flick', W + '/pulled'], capture_output=True)
 got = {k: v for k, v in tree(W + '/pulled').items() if '.flick-partial' not in k}
 check('every byte identical, in Download/Flick', got == tree(W + '/src'), '%d files' % len(got))
 
-# 2. in the background
+# 3. in the background
 adb('shell', 'input', 'keyevent', 'HOME')
 time.sleep(5)
 open(W + '/later.bin', 'wb').write(os.urandom(5_000_000))
 t = wait(call('send', {'targets': [info['id']], 'sources': [{'kind': 'path', 'ref': W + '/later.bin'}]})['ids'][0], 60)
 check('receives in the background from a trusted device', t['state'] == 'done', '%s %s' % (t['state'], t.get('error', '')))
 
-# 3. Share -> Flick
-adb('shell', "am start -n %s/app.flick.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'hello from another app'" % PKG)
-check('share from another app', bool(find('hello from another app', 40)))
-shot('4-share')
-
 crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or ('Fatal signal' in l and 'flick' in l)]
 check('no crashes', not crash, crash[:3])
 pc.terminate()
 print('RESULT:', 'all passed' if not failed else 'FAILED: ' + ', '.join(failed))
 if failed:
-    print('\n'.join(l for l in adb('logcat', '-d').splitlines() if re.search(r'flick|AndroidRuntime|chromium', l, re.I))[-6000:])
+    print('\n'.join(l for l in adb('logcat', '-d').splitlines() if re.search(r'flick|AndroidRuntime:|chromium', l, re.I) and 'NodeInfoDumper' not in l and 'WindowManager' not in l)[-6000:])
     print('screen:', [t for t, _, _ in screen()][:60])
 sys.exit(1 if failed else 0)

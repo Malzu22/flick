@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 import mobile.Mobile
 import mobile.Platform
 import java.io.File
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 /** Runs the shared Flick engine inside the app process. */
 object FlickEngine {
@@ -152,6 +154,19 @@ object Hooks : Platform {
             try { MediaScannerConnection.scanFile(FlickEngine.app, arrayOf(path), null, null) } catch (_: Exception) {}
         }
     }
+
+    /** Wi-Fi, hotspot and cable addresses. Mobile data is left out: nobody nearby is on it. */
+    override fun addresses(): String = try {
+        NetworkInterface.getNetworkInterfaces().asSequence()
+            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint && !MOBILE.containsMatchIn(it.name) }
+            .flatMap { it.interfaceAddresses.asSequence() }
+            .filter { it.address is Inet4Address }
+            .joinToString("\n") { "${it.address.hostAddress}/${it.networkPrefixLength}" }
+    } catch (_: Exception) {
+        ""
+    }
+
+    private val MOBILE = Regex("rmnet|ccmni|pdp|clat|dummy")
 
     override fun showNotice(title: String?, body: String?) {
         if (!FlickEngine.activityVisible) FlickEngine.notify(title ?: "Flick", body ?: "")

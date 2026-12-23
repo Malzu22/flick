@@ -185,3 +185,16 @@ func TestRanges(t *testing.T) {
 		t.Fatal("fromRanges")
 	}
 }
+
+func TestParseAddresses(t *testing.T) {
+	got := parseAddresses("192.168.1.23/24\n127.0.0.1/8\n169.254.3.4/16\nfe80::1/64\nnonsense\n10.0.2.16/24\n")
+	if len(got) != 2 || got[0].String() != "192.168.1.23/24" || got[1].IP.String() != "10.0.2.16" {
+		t.Fatalf("%v", got)
+	}
+	if n := len(subnetHosts(got[0])); n != 253 {
+		t.Errorf("%d hosts to look at", n)
+	}
+	if b := broadcastAddr(got[0]); b.String() != "192.168.1.255" {
+		t.Errorf("broadcast %v", b)
+	}
+}

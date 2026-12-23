@@ -8,9 +8,13 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/Malzu22/flick/third_party/wormhole/wormhole"
 )
 
 type udpMsg struct {
@@ -142,14 +146,25 @@ func (e *Engine) announceLoop(conn *net.UDPConn) {
 // helloLoop keeps devices that we can't hear via packets (iPhones, networks
 // that block multicast) fresh, and rescans now and then.
 func (e *Engine) helloLoop() {
-	t := time.NewTicker(15 * time.Second)
+	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
-	n := 0
+	n, tick := 0, 0
+	net0 := addressKey()
 	for {
 		select {
 		case <-e.ctx.Done():
 			return
 		case <-t.C:
+			// Joined Wi-Fi, or moved to another network: look around right away.
+			if now := addressKey(); now != net0 {
+				net0 = now
+				if now != "" {
+					go e.networkChanged()
+				}
+			}
+			if tick++; tick%3 != 0 {
+				continue
+			}
 			n++
 			e.mu.Lock()
 			var targets []Peer
@@ -173,6 +188,29 @@ func (e *Engine) helloLoop() {
 			}
 		}
 	}
+}
+
+// addressKey identifies the networks this device is on.
+func addressKey() string {
+	var a []string
+	for _, n := range localIPv4s() {
+		a = append(a, n.String())
+	}
+	sort.Strings(a)
+	return strings.Join(a, " ")
+}
+
+func (e *Engine) networkChanged() {
+	if conn := e.udp; conn != nil {
+		group := net.ParseIP(MulticastIP).To4()
+		for _, n := range localIPv4s() {
+			joinGroup(conn, group, n.IP)
+		}
+	}
+	e.emit(Event{T: "reset"}) // the interface shows this device's address
+	e.Announce()
+	e.helloKnown()
+	e.Scan()
 }
 
 func (e *Engine) helloKnown() {
@@ -308,7 +346,39 @@ func (e *Engine) AddByAddress(addr string) (*DeviceInfo, error) {
 
 // ---------- network helpers ----------
 
+// systemAddresses, when set, asks the phone for its addresses ("ip/prefix", one
+// per line). Android 11 and later refuse net.Interfaces.
+var systemAddresses func() string
+
+func useSystemAddresses(f func() string) {
+	systemAddresses = f
+	wormhole.LocalAddresses = func() []string {
+		var out []string
+		for _, n := range localIPv4s() {
+			out = append(out, n.IP.String())
+		}
+		return out
+	}
+}
+
+func parseAddresses(s string) []*net.IPNet {
+	var out []*net.IPNet
+	for _, l := range strings.Fields(s) {
+		ip, n, err := net.ParseCIDR(l)
+		if err != nil {
+			continue
+		}
+		if ip4 := ip.To4(); ip4 != nil && !ip4.IsLinkLocalUnicast() && !ip4.IsLoopback() {
+			out = append(out, &net.IPNet{IP: ip4, Mask: n.Mask})
+		}
+	}
+	return out
+}
+
 func localIPv4s() []*net.IPNet {
+	if systemAddresses != nil {
+		return parseAddresses(systemAddresses())
+	}
 	var out []*net.IPNet
 	ifs, err := net.Interfaces()
 	if err != nil {

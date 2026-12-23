@@ -44,7 +44,10 @@ type Options struct {
 	Workers      int
 	Desktop      bool // native dialogs, open/reveal
 	Hooks        Hooks
-	Logf         func(format string, args ...interface{})
+	// Addresses lists this device's network addresses ("ip/prefix" per line)
+	// where programs may not look them up themselves (Android).
+	Addresses func() string
+	Logf      func(format string, args ...interface{})
 	// OnShow is called when a second launch asks this one to show its window.
 	OnShow func()
 	// OnQuit is called when the interface asks to quit.
@@ -128,6 +131,9 @@ func New(opt Options) (*Engine, error) {
 	stdDownload := filepath.Join(home, "Downloads", "Flick")
 	if opt.DownloadDir == "" {
 		opt.DownloadDir = stdDownload
+	}
+	if opt.Addresses != nil {
+		useSystemAddresses(opt.Addresses)
 	}
 	cert, fp, err := loadIdentity(opt.DataDir)
 	if err != nil {

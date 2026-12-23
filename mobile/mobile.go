@@ -22,6 +22,8 @@ type Platform interface {
 	FileReceived(path string)
 	// ShowNotice shows a system notification.
 	ShowNotice(title, body string)
+	// Addresses lists the phone's network addresses, "ip/prefix" per line.
+	Addresses() string
 }
 
 type hooks struct{ p Platform }
@@ -76,6 +78,7 @@ func Start(dataDir, downloadDir, cacheDir, name, model, platform string, p Platf
 	}
 	if p != nil {
 		opt.Hooks = hooks{p: p}
+		opt.Addresses = p.Addresses
 	}
 	e, err := engine.New(opt)
 	if err != nil {
